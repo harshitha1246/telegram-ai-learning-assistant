@@ -1,0 +1,31 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: telegram-ai-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  openclaw:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telegram-ai-openclaw
+    depends_on:
+      - ollama
+    env_file:
+      - .env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OPENCLAW_HOME: /root/.openclaw
+    volumes:
+      - openclaw-data:/root/.openclaw
+      - ./:/workspace:ro
+    command: sh -lc "mkdir -p \"$HOME/.openclaw/skills\" && cp -R /workspace/skills/* \"$HOME/.openclaw/skills/\" && openclaw gateway start"
+    restart: unless-stopped
+
+volumes:
+  ollama-data:
+  openclaw-data:
